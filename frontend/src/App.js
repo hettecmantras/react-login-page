@@ -1,140 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import './App.css';
 
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const validateForm = (values) => {
-  const errors = {};
-
-  if (!values.email) {
-    errors.email = 'Email is required.';
-  } else if (!emailRegex.test(values.email)) {
-    errors.email = 'Enter a valid email address.';
-  }
-
-  if (!values.password) {
-    errors.password = 'Password is required.';
-  } else if (values.password.length < 6) {
-    errors.password = 'Password must be at least 6 characters.';
-  }
-
-  return errors;
-};
-
 function App() {
-  const [formData, setFormData] = useState({ email: '', password: '' });
-  const [touched, setTouched] = useState({});
+  const [form, setForm] = useState({ email: '', password: '' });
+  const [errors, setErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [submissionSummary, setSubmissionSummary] = useState(null);
-
-  const validationErrors = useMemo(() => validateForm(formData), [formData]);
-  const isFormValid = Object.keys(validationErrors).length === 0;
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setFormData((current) => ({ ...current, [name]: value }));
-  };
-
-  const handleBlur = (event) => {
-    const { name } = event.target;
-    setTouched((current) => ({ ...current, [name]: true }));
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setTouched({ email: true, password: true });
-    setSubmitted(true);
-
-    if (!isFormValid) {
-      setSubmissionSummary(null);
-      return;
-    }
-
-    const payload = {
-      ...formData,
-      submittedAt: new Date().toLocaleString(),
-    };
-
-    console.log('Login submitted', payload);
-    setSubmissionSummary(payload);
-    setFormData({ email: '', password: '' });
-    setTouched({});
-    setSubmitted(false);
-  };
-
-  const shouldShowError = (field) => (touched[field] || submitted) && validationErrors[field];
-
-  return (
-    <main className="app-shell">
-      <div className="form-card" role="region" aria-labelledby="login-title">
-        <header>
-          <p className="eyebrow">Secure workspace</p>
-          <h1 id="login-title">Log in to continue</h1>
-          <p className="subtitle">
-            This screen validates entries locally and logs successful submissions to the console.
-          </p>
-        </header>
-
-        <form className="login-form" onSubmit={handleSubmit} noValidate>
-          <label htmlFor="email" className="input-label">
-            Email
-            <input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="name@example.com"
-              value={formData.email}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              className="text-input"
-              autoComplete="username"
-              required
-            />
-          </label>
-          {shouldShowError('email') && (
-            <span className="field-error" role="alert" aria-live="polite">
-              {validationErrors.email}
-            </span>
-          )}
-
-          <label htmlFor="password" className="input-label">
-            Password
-            <input
-              id="password"
-              name="password"
-              type="password"
-              placeholder="••••••••"
-              value={formData.password}
-              onChange={handleChange}
-              onBlur={handleBlur}
-              className="text-input"
-              autoComplete="current-password"
-              required
-              minLength={6}
-            />
-          </label>
-          {shouldShowError('password') && (
-            <span className="field-error" role="alert" aria-live="polite">
-              {validationErrors.password}
-            </span>
-          )}
-
-          <button type="submit" className="submit-button" disabled={!isFormValid}>
-            Sign in securely
-          </button>
-        </form>
-
-        {submissionSummary && (
-          <div className="submission-summary" role="status" aria-live="polite">
-            <p>
-              Submitted <strong>{submissionSummary.submittedAt}</strong>
-            </p>
-            <p className="summary-note">Email: {submissionSummary.email}</p>
-          </div>
-        )}
-      </div>
-    </main>
-  );
+  const handleChange = ({ target }) => { setForm((current) => ({ ...current, [target.name]: target.value })); setErrors((current) => ({ ...current, [target.name]: '' })); setSubmitted(false); };
+  const validate = () => { const next = {}; if (!form.email.trim()) next.email = 'Email is required.'; else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(form.email)) next.email = 'Enter a valid email address.'; if (!form.password) next.password = 'Password is required.'; else if (form.password.length < 6) next.password = 'Password must be at least 6 characters.'; return next; };
+  const handleSubmit = (event) => { event.preventDefault(); const next = validate(); setErrors(next); setSubmitted(Object.keys(next).length === 0); };
+  return <main className="page-shell"><section className="login-card" aria-labelledby="login-title"><div className="brand-mark" aria-hidden="true">✦</div><p className="eyebrow">Member portal</p><h1 id="login-title">Welcome back</h1><p className="subtitle">Sign in to continue to your account.</p><form onSubmit={handleSubmit} noValidate><div className="field-group"><label htmlFor="email">Email address</label><input id="email" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={form.email} onChange={handleChange} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined}/>{errors.email && <p className="error-message" id="email-error">{errors.email}</p>}</div><div className="field-group"><div className="label-row"><label htmlFor="password">Password</label><a href="#forgot-password" className="text-link">Forgot password?</a></div><div className="password-wrapper"><input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={form.password} onChange={handleChange} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? 'password-error' : undefined}/><button type="button" className="visibility-button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button></div>{errors.password && <p className="error-message" id="password-error">{errors.password}</p>}</div><label className="remember-row"><input type="checkbox" name="remember"/> <span>Remember me for 30 days</span></label><button type="submit" className="submit-button">Sign in</button>{submitted && <p className="success-message" role="status">Demo sign-in successful!</p>}</form><p className="signup-prompt">Don't have an account? <a href="#create-account" className="text-link">Create one</a></p></section></main>;
 }
-
 export default App;
